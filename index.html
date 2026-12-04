@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Veiculações JHSF</title>
+<title>Anúncios JHSF - Jornal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -65,8 +65,8 @@ select{min-height:40px;border:1px solid var(--line);border-radius:8px;background
     <button data-tipo="todos" aria-pressed="true">Todos</button>
     <button data-tipo="selo" aria-pressed="false">Capa · Selo</button>
     <button data-tipo="quarto" aria-pressed="false">Capa · 1/4</button>
-    <button data-tipo="rodapecapa" aria-pressed="false">Capa · Rodapé</button>
-    <button data-tipo="pagina" aria-pressed="false">Páginas</button>
+    <button data-tipo="simples" aria-pressed="false">Página simples</button>
+    <button data-tipo="dupla" aria-pressed="false">Página dupla</button>
     <button data-tipo="rodape" aria-pressed="false">Rodapé</button>
   </div>
   <select id="anuSel" aria-label="Anúncio"></select>
@@ -133,7 +133,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=s=>{const d=dt(s);return `${DIA[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`};
 const CAPA={selo:'Capa · Selo',quarto:'Capa · 1/4 de página',rodapecapa:'Capa · Rodapé'};
-const tipoTxt=i=>(CAPA[i.tipo]||(i.tipo==='rodape'?'Rodapé':'Página')+(i.paginas.length?' '+i.paginas.join('–'):''))+(i.extra?' · '+i.extra.toLowerCase().replace(/^./,c=>c.toUpperCase()):'');
+const tipoTxt=i=>(CAPA[i.tipo]||(i.tipo==='rodape'?'Rodapé':(i.dupla?'Página dupla':'Página'))+(i.paginas.length?' '+i.paginas.join('–'):''))+(i.extra?' · '+i.extra.toLowerCase().replace(/^./,c=>c.toUpperCase()):'');
 const st={jornal:'',tipo:'todos',mes:'',ord:'desc',anuncio:''};
 let ALL=[],vis=[],cur=-1;
 const $=id=>document.getElementById(id);
@@ -155,7 +155,7 @@ function totals(){
   $('anuSel').value=st.anuncio;
 }
 function render(){
-  vis=ALL.filter(i=>(!st.jornal||i.jornal===st.jornal)&&(st.tipo==='todos'||i.tipo===st.tipo)&&(!st.mes||i.data.startsWith(st.mes))&&(!st.anuncio||i.anuncio===st.anuncio));
+  vis=ALL.filter(i=>(!st.jornal||i.jornal===st.jornal)&&(st.tipo==='todos'||i.tipo===st.tipo||(st.tipo==='rodape'&&i.tipo==='rodapecapa')||(i.tipo==='pagina'&&(st.tipo==='dupla')===!!i.dupla&&(st.tipo==='dupla'||st.tipo==='simples')))&&(!st.mes||i.data.startsWith(st.mes))&&(!st.anuncio||i.anuncio===st.anuncio));
   const TO={selo:0,quarto:1,rodapecapa:2,pagina:3,rodape:4},to=(a,b)=>(TO[a.tipo]??3)-(TO[b.tipo]??3)||(a.arquivo||'').localeCompare(b.arquivo||'');
   vis.sort((a,b)=>(st.ord==='desc'?b.data.localeCompare(a.data):a.data.localeCompare(b.data))||a.jornal.localeCompare(b.jornal)||to(a,b));
   $('count').textContent=`${vis.length} ${vis.length===1?'comprovante':'comprovantes'}`;
@@ -164,7 +164,7 @@ function render(){
   if(!vis.length){$('lista').innerHTML='<p class="empty">Nenhum comprovante com esses filtros.</p>';return}
   const g=[];vis.forEach((i,k)=>{const m=i.data.slice(0,7);if(!g.length||g[g.length-1].m!==m)g.push({m,it:[]});g[g.length-1].it.push([i,k])});
   $('lista').innerHTML=g.map(({m,it})=>`<section class="mes"><h2>${MES[+m.slice(5)-1].replace(/^./,c=>c.toUpperCase())} de ${m.slice(0,4)}</h2><p class="n">${it.length} ${it.length===1?'comprovante':'comprovantes'}</p><div class="grid">`+
-    it.map(([i,k])=>`<button class="it${i.nPag>1?' dupla':''}" data-k="${k}" aria-label="${esc(i.jornal+', '+i.anuncio+', '+fmt(i.data)+', '+tipoTxt(i))}">
+    it.map(([i,k])=>`<button class="it${i.dupla?' dupla':''}" data-k="${k}" aria-label="${esc(i.jornal+', '+i.anuncio+', '+fmt(i.data)+', '+tipoTxt(i))}">
       <div class="sheet" style="--ar:${i.w}/${i.h}"><img data-k="${k}" alt="" width="${i.w}" height="${i.h}"><span class="tag">${esc(tipoTxt(i))}</span></div>
       <div class="meta"><strong><i class="dot d-${esc(i.jornal)}"></i>${esc(i.jornal)}</strong><small>${esc(i.anuncio)}</small><small>${esc(fmt(i.data))}</small></div></button>`).join('')+`</div></section>`).join('');
   document.querySelectorAll('.sheet img[data-k]').forEach(el=>io.observe(el));
